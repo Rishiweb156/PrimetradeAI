@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hyperliquid × Sentiment Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600&family=Fira+Code:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg0:      #06030f;
+  --bg1:      #0d0720;
+  --bg2:      #130a2a;
+  --bg3:      #1a0f35;
+  --pink:     #f72585;
+  --pink-lt:  #ff6eb4;
+  --purple:   #7209b7;
+  --violet:   #b5179e;
+  --lavender: #c77dff;
+  --lilac:    #e0aaff;
+  --white:    #f3eeff;
+  --muted:    #8b7aa8;
+  --border:   rgba(183,126,255,0.12);
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg0);
+  color: var(--white);
+  font-family: 'Outfit', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 55% at 15% 10%,  rgba(114,9,183,0.18) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 45% at 85% 85%,  rgba(247,37,133,0.15) 0%, transparent 65%),
+    radial-gradient(ellipse 40% 35% at 50% 50%,  rgba(181,23,158,0.08) 0%, transparent 60%);
+}
+body::after {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.06) 2px,rgba(0,0,0,0.06) 4px);
+}
+
+.page { position: relative; z-index: 1; max-width: 1380px; margin: 0 auto; padding: 44px 28px 90px; }
+
+/* ── HEADER ── */
+header { margin-bottom: 60px; }
+.header-top { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:20px; }
+
+.badge {
+  display:inline-flex; align-items:center; gap:8px;
+  border:1px solid rgba(247,37,133,0.4); background:rgba(247,37,133,0.08);
+  padding:5px 14px; font-size:10px; letter-spacing:2.5px; text-transform:uppercase;
+  color:var(--pink-lt); font-family:'Fira Code',monospace;
+  animation:fadeIn 0.5s ease both;
+}
+.badge-dot { width:6px; height:6px; border-radius:50%; background:var(--pink); animation:blink 1.8s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+.header-stats { display:flex; gap:32px; flex-wrap:wrap; animation:fadeIn 0.6s ease 0.1s both; }
+.hstat { text-align:right; }
+.hstat-val { font-family:'Fira Code',monospace; font-size:13px; color:var(--lavender); }
+.hstat-lbl { font-size:10px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; margin-top:2px; }
+
+h1 {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(52px,9vw,110px);
+  line-height:0.92; letter-spacing:2px;
+  margin-top:28px; animation:slideUp 0.7s ease 0.1s both;
+}
+h1 .line1 { display:block; color:var(--white); }
+h1 .line2 {
+  display:block;
+  background:linear-gradient(90deg, var(--pink) 0%, var(--lavender) 60%, var(--pink-lt) 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+
+.subtitle { margin-top:16px; font-size:13px; color:var(--muted); letter-spacing:0.3px; animation:fadeIn 0.7s ease 0.25s both; }
+.subtitle span { color:var(--lavender); }
+
+@keyframes slideUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:none} }
+@keyframes fadeIn  { from{opacity:0} to{opacity:1} }
+
+/* ── SECTION LABELS ── */
+.sec-label { display:flex; align-items:center; gap:14px; margin-bottom:18px; margin-top:48px; }
+.sec-label-text { font-family:'Fira Code',monospace; font-size:10px; letter-spacing:3px; text-transform:uppercase; color:var(--lavender); white-space:nowrap; }
+.sec-label-line { flex:1; height:1px; background:linear-gradient(90deg,rgba(199,125,255,0.3),transparent); }
+.sec-label-num  { font-family:'Bebas Neue',sans-serif; font-size:13px; color:rgba(247,37,133,0.4); letter-spacing:1px; }
+
+/* ── KPI STRIP ── */
+.kpi-strip {
+  display:grid; grid-template-columns:repeat(6,1fr);
+  gap:1px; background:var(--border); border:1px solid var(--border); margin-bottom:1px;
+}
+@media(max-width:1000px){ .kpi-strip{ grid-template-columns:repeat(3,1fr); } }
+@media(max-width:600px){  .kpi-strip{ grid-template-columns:repeat(2,1fr); } }
+
+.kpi {
+  background:var(--bg1); padding:26px 22px 22px;
+  position:relative; overflow:hidden; transition:background .25s;
+  animation:fadeIn 0.5s ease both;
+}
+.kpi::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg,var(--pink),var(--purple));
+  opacity:0; transition:opacity .25s;
+}
+.kpi:hover { background:var(--bg2); }
+.kpi:hover::before { opacity:1; }
+
+.kpi-ico  { font-size:18px; margin-bottom:10px; }
+.kpi-lbl  { font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+.kpi-val  { font-family:'Bebas Neue',sans-serif; font-size:36px; letter-spacing:1px; line-height:1; color:var(--white); }
+.kpi-val.pink     { color:var(--pink); }
+.kpi-val.lavender { color:var(--lavender); }
+.kpi-val.neg      { color:#ff6b9d; }
+.kpi-sub  { font-size:11px; color:var(--muted); margin-top:5px; font-family:'Fira Code',monospace; }
+
+/* ── CARDS ── */
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:1px; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1px; }
+@media(max-width:900px){ .grid-2,.grid-3{ grid-template-columns:1fr; } }
+
+.card {
+  background:var(--bg1); border:1px solid var(--border);
+  padding:30px 26px; position:relative; overflow:hidden;
+  animation:fadeIn 0.6s ease both;
+}
+.card::after {
+  content:''; position:absolute; bottom:-60px; right:-60px;
+  width:160px; height:160px; border-radius:50%;
+  background:radial-gradient(circle,rgba(114,9,183,0.12) 0%,transparent 70%);
+  pointer-events:none;
+}
+.card-title { font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:1.5px; color:var(--white); margin-bottom:4px; }
+.card-desc  { font-size:11.5px; color:var(--muted); margin-bottom:22px; line-height:1.6; font-weight:300; }
+
+.chart-h260 { position:relative; height:260px; }
+.chart-h310 { position:relative; height:310px; }
+
+/* ── LEGEND ── */
+.legend { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+.leg { display:flex; align-items:center; gap:5px; font-size:10px; color:var(--muted); letter-spacing:0.5px; font-family:'Fira Code',monospace; }
+.leg-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+/* ── INSIGHTS ── */
+.insight-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1px; }
+@media(max-width:900px){ .insight-grid{ grid-template-columns:1fr; } }
+
+.insight {
+  background:var(--bg1); border:1px solid var(--border);
+  padding:26px 22px; position:relative;
+  transition:border-color .2s, background .2s;
+  animation:fadeIn 0.7s ease both;
+}
+.insight:hover { background:var(--bg2); border-color:rgba(199,125,255,0.25); }
+
+.insight-num {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:52px; line-height:1; letter-spacing:1px;
+  background:linear-gradient(135deg,var(--pink),var(--lavender));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  margin-bottom:6px;
+}
+.insight-title { font-size:14px; font-weight:600; color:var(--white); margin-bottom:10px; }
+.insight-body  { font-size:12px; color:var(--muted); line-height:1.75; font-weight:300; }
+.insight-body strong { color:var(--lilac); font-weight:500; }
+
+/* ── TABLE ── */
+.tbl-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; }
+thead th {
+  text-align:left; padding:12px 16px;
+  font-family:'Fira Code',monospace; font-size:10px;
+  letter-spacing:2px; text-transform:uppercase;
+  color:var(--muted); border-bottom:1px solid var(--border); font-weight:400;
+}
+tbody tr { border-bottom:1px solid rgba(255,255,255,0.03); transition:background .15s; }
+tbody tr:hover { background:rgba(199,125,255,0.04); }
+tbody td { padding:13px 16px; font-size:12.5px; }
+.rank    { font-family:'Bebas Neue',monospace; font-size:22px; color:rgba(199,125,255,0.3); }
+.addr    { font-family:'Fira Code',monospace; font-size:11px; color:var(--lavender); }
+.pnl-pos { color:#a8edba; font-weight:500; font-family:'Fira Code',monospace; }
+.pnl-neg { color:var(--pink-lt); font-family:'Fira Code',monospace; }
+.wr-val  { font-family:'Fira Code',monospace; }
+.minibar { display:inline-block; vertical-align:middle; width:70px; height:5px; border-radius:3px; background:rgba(255,255,255,0.07); overflow:hidden; }
+.minibar-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,var(--pink),var(--lavender)); }
+
+/* ── FOOTER ── */
+footer {
+  margin-top:64px; padding-top:24px; border-top:1px solid var(--border);
+  display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;
+  font-family:'Fira Code',monospace; font-size:11px; color:var(--muted);
+}
+
+.kpi:nth-child(1){animation-delay:.04s} .kpi:nth-child(2){animation-delay:.08s}
+.kpi:nth-child(3){animation-delay:.12s} .kpi:nth-child(4){animation-delay:.16s}
+.kpi:nth-child(5){animation-delay:.20s} .kpi:nth-child(6){animation-delay:.24s}
+.card:nth-child(2){animation-delay:.08s} .card:nth-child(3){animation-delay:.12s}
+.insight:nth-child(2){animation-delay:.06s} .insight:nth-child(3){animation-delay:.12s}
+.insight:nth-child(4){animation-delay:.18s} .insight:nth-child(5){animation-delay:.24s}
+.insight:nth-child(6){animation-delay:.30s}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- HEADER -->
+<header>
+  <div class="header-top">
+    <div class="badge"><span class="badge-dot"></span>Live Analysis · 2024 – 2025</div>
+    <div class="header-stats">
+      <div class="hstat"><div class="hstat-val">211,224</div><div class="hstat-lbl">Total Trades</div></div>
+      <div class="hstat"><div class="hstat-val">32</div><div class="hstat-lbl">Traders</div></div>
+      <div class="hstat"><div class="hstat-val">246</div><div class="hstat-lbl">Assets</div></div>
+    </div>
+  </div>
+  <h1><span class="line1">Hyperliquid</span><span class="line2">Sentiment Intelligence</span></h1>
+  <p class="subtitle">Trader performance decoded through the Bitcoin <span>Fear &amp; Greed Index</span> — uncovering the patterns that separate winners from losers.</p>
+</header>
+
+<!-- KPI -->
+<div class="sec-label">
+  <span class="sec-label-num">01</span>
+  <span class="sec-label-text">Overview Metrics</span>
+  <span class="sec-label-line"></span>
+</div>
+<div class="kpi-strip">
+  <div class="kpi"><div class="kpi-ico">💰</div><div class="kpi-lbl">Total PnL</div><div class="kpi-val pink">$10.25M</div><div class="kpi-sub">all closed trades</div></div>
+  <div class="kpi"><div class="kpi-ico">📊</div><div class="kpi-lbl">Closed Trades</div><div class="kpi-val lavender">104,408</div><div class="kpi-sub">of 211,224 total</div></div>
+  <div class="kpi"><div class="kpi-ico">🎯</div><div class="kpi-lbl">Avg Win Rate</div><div class="kpi-val pink">84.1%</div><div class="kpi-sub">across all regimes</div></div>
+  <div class="kpi"><div class="kpi-ico">⚡</div><div class="kpi-lbl">Total Volume</div><div class="kpi-val lavender">$1.19B</div><div class="kpi-sub">notional USD</div></div>
+  <div class="kpi"><div class="kpi-ico">👑</div><div class="kpi-lbl">Best Month</div><div class="kpi-val pink">$3.01M</div><div class="kpi-sub">December 2024</div></div>
+  <div class="kpi"><div class="kpi-ico">💸</div><div class="kpi-lbl">Fees Paid</div><div class="kpi-val neg">$245.8K</div><div class="kpi-sub">transaction costs</div></div>
+</div>
+
+<!-- SENTIMENT PERF -->
+<div class="sec-label">
+  <span class="sec-label-num">02</span>
+  <span class="sec-label-text">Sentiment Performance</span>
+  <span class="sec-label-line"></span>
+</div>
+<div class="grid-2" style="margin-bottom:1px;">
+  <div class="card">
+    <div class="card-title">Total PnL by Market Sentiment</div>
+    <div class="card-desc">Aggregate closed PnL per sentiment regime. Fear days surprisingly dominate — contrarian edge confirmed.</div>
+    <div class="legend">
+      <div class="leg"><div class="leg-dot" style="background:#ff4d94"></div>Extreme Fear</div>
+      <div class="leg"><div class="leg-dot" style="background:#c77dff"></div>Fear</div>
+      <div class="leg"><div class="leg-dot" style="background:#9d4edd"></div>Neutral</div>
+      <div class="leg"><div class="leg-dot" style="background:#e040fb"></div>Greed</div>
+      <div class="leg"><div class="leg-dot" style="background:#f72585"></div>Extreme Greed</div>
+    </div>
+    <div class="chart-h260"><canvas id="cPnl"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Win Rate &amp; Avg PnL per Trade</div>
+    <div class="card-desc">Win rate % per sentiment (bars) vs average PnL earned per closed trade (line). Dual axis.</div>
+    <div class="chart-h260"><canvas id="cWinRate"></canvas></div>
+  </div>
+</div>
+<div class="grid-2" style="margin-bottom:1px;">
+  <div class="card">
+    <div class="card-title">Long vs Short Positioning</div>
+    <div class="card-desc">Directional bias shifts dramatically — traders buy fear aggressively and short greed.</div>
+    <div class="chart-h260"><canvas id="cLongShort"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Volume Distribution by Sentiment</div>
+    <div class="card-desc">Total notional USD volume deployed per market condition. Fear drives the highest activity.</div>
+    <div class="chart-h260"><canvas id="cVolume"></canvas></div>
+  </div>
+</div>
+
+<!-- TIME SERIES -->
+<div class="sec-label">
+  <span class="sec-label-num">03</span>
+  <span class="sec-label-text">Time Series &amp; Trends</span>
+  <span class="sec-label-line"></span>
+</div>
+<div class="card" style="margin-bottom:1px;">
+  <div class="card-title">Monthly PnL vs Fear &amp; Greed Index</div>
+  <div class="card-desc">Bars = monthly closed PnL · Line = average FGI score. Dec 2024 outlier and sustained Q1 2025 performance during falling sentiment.</div>
+  <div class="chart-h310"><canvas id="cMonthly"></canvas></div>
+</div>
+<div class="grid-2" style="margin-bottom:1px;">
+  <div class="card">
+    <div class="card-title">Top 10 Coins by Closed PnL</div>
+    <div class="card-desc">@107 and HYPE dominate. Concentrated alpha in native Hyperliquid assets.</div>
+    <div class="chart-h260"><canvas id="cCoins"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Avg Win vs Avg Loss by Sentiment</div>
+    <div class="card-desc">How big are wins vs losses across each regime. Extreme Fear has the nastiest average loss.</div>
+    <div class="chart-h260"><canvas id="cWinLoss"></canvas></div>
+  </div>
+</div>
+
+<!-- LEADERBOARD -->
+<div class="sec-label">
+  <span class="sec-label-num">04</span>
+  <span class="sec-label-text">Trader Leaderboard</span>
+  <span class="sec-label-line"></span>
+</div>
+<div class="card" style="margin-bottom:1px;">
+  <div class="card-title">Top 10 Traders by Total PnL</div>
+  <div class="card-desc">Ranked by cumulative closed PnL. One trader achieved a perfect 100% win rate over 599 trades.</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Address</th><th>Total PnL</th><th>Trades</th><th>Win Rate</th><th></th></tr></thead>
+      <tbody id="tBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- INSIGHTS -->
+<div class="sec-label">
+  <span class="sec-label-num">05</span>
+  <span class="sec-label-text">Key Findings</span>
+  <span class="sec-label-line"></span>
+</div>
+<div class="insight-grid">
+  <div class="insight">
+    <div class="insight-num">01</div>
+    <div class="insight-title">Fear is the Most Profitable Regime</div>
+    <div class="insight-body"><strong>$3.36M</strong> generated during Fear days — the highest of any regime — with <strong>87.3% win rate</strong> and $112.63 avg per trade. Contrarian buy-the-dip strategies clearly dominate.</div>
+  </div>
+  <div class="insight">
+    <div class="insight-num">02</div>
+    <div class="insight-title">Extreme Greed = Peak Win Rate</div>
+    <div class="insight-body">Win rate peaks at <strong>89.2%</strong> in Extreme Greed. Average loss is only <strong>-$119.92</strong> — tightest discipline across all regimes. Experienced traders shrink size during euphoria.</div>
+  </div>
+  <div class="insight">
+    <div class="insight-num">03</div>
+    <div class="insight-title">Extreme Fear is a Trap</div>
+    <div class="insight-body">Average loss spikes to <strong>-$257.10</strong> — the worst across all regimes. Win rate drops to <strong>76.2%</strong>. Over-leveraging during panic is the number one cause of large drawdowns.</div>
+  </div>
+  <div class="insight">
+    <div class="insight-num">04</div>
+    <div class="insight-title">Directional Bias Flips With Sentiment</div>
+    <div class="insight-body">In <strong>Extreme Fear</strong>, traders go 2.2× more Long than Short — buying the dip. In <strong>Greed</strong>, Shorts outnumber Longs — fading the rally. Sophisticated contrarian positioning confirmed.</div>
+  </div>
+  <div class="insight">
+    <div class="insight-num">05</div>
+    <div class="insight-title">Closing Longs in Fear Pays More</div>
+    <div class="insight-body">Long positions closed on Fear days: <strong>$1.94M</strong>. On Greed days: $1.16M. Entering during fear and exiting before peak greed produces <strong>superior risk-adjusted returns</strong>.</div>
+  </div>
+  <div class="insight">
+    <div class="insight-num">06</div>
+    <div class="insight-title">December 2024 Outlier Event</div>
+    <div class="insight-body"><strong>$3.01M in a single month</strong> — 30% of total profits — driven by HYPE token launch and @107 positions. Q1 2025 held $4.5M+ despite FGI falling back into Fear territory.</div>
+  </div>
+</div>
+
+<footer>
+  <span>Data: Hyperliquid Historical Trades + Alternative.me Fear &amp; Greed Index · 2024–2025</span>
+  <span>32 traders · 246 assets · 211,224 records</span>
+</footer>
+</div>
+
+<script>
+const PINK='#f72585',PINK_LT='#ff6eb4',LAVENDER='#c77dff',LILAC='#e0aaff',MUTED='#8b7aa8';
+const SENT=['Extreme Fear','Fear','Neutral','Greed','Extreme Greed'];
+const SCOLS=['#ff4d94','#c77dff','#9d4edd','#e040fb','#f72585'];
+
+const PNL={
+  'Extreme Fear':{total:739110,avg:71.03,wr:76.22,avgWin:173.42,avgLoss:-257.10},
+  'Fear':        {total:3357155,avg:112.63,wr:87.29,avgWin:151.84,avgLoss:-156.66},
+  'Neutral':     {total:1292921,avg:71.20,wr:82.39,avgWin:112.44,avgLoss:-121.73},
+  'Greed':       {total:2150129,avg:85.40,wr:76.89,avgWin:165.76,avgLoss:-181.97},
+  'Extreme Greed':{total:2715171,avg:130.21,wr:89.17,avgWin:160.59,avgLoss:-119.92},
+};
+const LS={
+  'Extreme Fear':{l:7005,s:3174},'Fear':{l:17824,s:10887},
+  'Neutral':{l:10222,s:6353},'Greed':{l:8544,s:11664},'Extreme Greed':{l:6300,s:7663}
+};
+const VOL={'Extreme Fear':114484261,'Fear':483324790,'Neutral':180242063,'Greed':288582495,'Extreme Greed':124465165};
+const MONTHLY=[
+  {m:'Jan 24',pnl:-13086,fgi:61.9},{m:'Feb 24',pnl:49863,fgi:70.6},
+  {m:'Mar 24',pnl:124983,fgi:81.5},{m:'Apr 24',pnl:8039,fgi:74.1},
+  {m:'May 24',pnl:29331,fgi:71.5},{m:'Jun 24',pnl:102984,fgi:70.9},
+  {m:'Jul 24',pnl:138562,fgi:66.3},{m:'Aug 24',pnl:-106817,fgi:33.6},
+  {m:'Sep 24',pnl:48236,fgi:41.7},{m:'Oct 24',pnl:86264,fgi:63.2},
+  {m:'Nov 24',pnl:133430,fgi:83.1},{m:'Dec 24',pnl:3005071,fgi:77.1},
+  {m:'Jan 25',pnl:767746,fgi:72.1},{m:'Feb 25',pnl:2396979,fgi:44.8},
+  {m:'Mar 25',pnl:2153251,fgi:31.5},{m:'Apr 25',pnl:1315571,fgi:43.8},
+];
+const COINS=[
+  {name:'@107',pnl:2783913},{name:'HYPE',pnl:1948485},{name:'SOL',pnl:1639556},
+  {name:'ETH',pnl:1319979},{name:'BTC',pnl:868045},{name:'MELANIA',pnl:390351},
+  {name:'ENA',pnl:217330},{name:'SUI',pnl:199269},{name:'ZRO',pnl:183778},{name:'DOGE',pnl:147543},
+];
+const TRADERS=[
+  {a:'0x...bfed23',pnl:2143383,t:6279,wr:79.1},{a:'0x...2a9012',pnl:1600230,t:1732,wr:79.3},
+  {a:'0x...637864',pnl:940164,t:9997,wr:99.1},{a:'0x...9c4ff1',pnl:840423,t:5482,wr:89.5},
+  {a:'0x...437aab',pnl:836081,t:22551,wr:76.3},{a:'0x...ffb9f4',pnl:677747,t:2233,wr:94.8},
+  {a:'0x...b2afbd',pnl:429356,t:737,wr:74.6},{a:'0x...ce7713',pnl:416542,t:599,wr:100.0},
+  {a:'0x...f892a0',pnl:403012,t:564,wr:77.7},{a:'0x...1170d4',pnl:379095,t:8660,wr:92.6},
+];
+
+Chart.defaults.color=MUTED;
+Chart.defaults.borderColor='rgba(199,125,255,0.08)';
+Chart.defaults.font.family="'Fira Code', monospace";
+Chart.defaults.font.size=10.5;
+
+const TT={backgroundColor:'#130a2a',borderColor:'rgba(247,37,133,0.4)',borderWidth:1,titleColor:'#f3eeff',bodyColor:MUTED,padding:12,cornerRadius:0};
+function fmtM(n){if(Math.abs(n)>=1e6)return'$'+(n/1e6).toFixed(2)+'M';if(Math.abs(n)>=1e3)return'$'+(n/1e3).toFixed(1)+'K';return'$'+Math.round(n);}
+
+// 1. PnL bar
+new Chart(document.getElementById('cPnl'),{type:'bar',data:{labels:SENT,datasets:[{data:SENT.map(s=>PNL[s].total),backgroundColor:SCOLS.map(c=>c+'55'),borderColor:SCOLS,borderWidth:2,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TT,callbacks:{label:c=>' '+fmtM(c.raw)}}},scales:{x:{grid:{color:'rgba(199,125,255,0.05)'},ticks:{maxRotation:20}},y:{grid:{color:'rgba(199,125,255,0.05)'},ticks:{callback:v=>fmtM(v)}}}}});
+
+// 2. Win rate + avg pnl
+new Chart(document.getElementById('cWinRate'),{type:'bar',data:{labels:SENT,datasets:[{label:'Win Rate %',data:SENT.map(s=>PNL[s].wr),backgroundColor:'rgba(199,125,255,0.18)',borderColor:LAVENDER,borderWidth:2,borderRadius:3,yAxisID:'y'},{label:'Avg PnL/Trade',data:SENT.map(s=>PNL[s].avg),type:'line',borderColor:PINK,backgroundColor:'rgba(247,37,133,0.08)',pointBackgroundColor:PINK,pointRadius:5,tension:0.4,yAxisID:'y2',fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:8,usePointStyle:true,padding:16}},tooltip:{...TT}},scales:{x:{grid:{color:'rgba(199,125,255,0.05)'},ticks:{maxRotation:20}},y:{grid:{color:'rgba(199,125,255,0.05)'},ticks:{callback:v=>v+'%'},max:100},y2:{position:'right',grid:{display:false},ticks:{callback:v=>'$'+v}}}}});
+
+// 3. Long/Short
+new Chart(document.getElementById('cLongShort'),{type:'bar',data:{labels:SENT,datasets:[{label:'Open Long',data:SENT.map(s=>LS[s].l),backgroundColor:'rgba(168,237,186,0.45)',borderColor:'#a8edba',borderWidth:1.5,borderRadius:3,stack:'s'},{label:'Open Short',data:SENT.map(s=>LS[s].s),backgroundColor:'rgba(247,37,133,0.35)',borderColor:PINK,borderWidth:1.5,borderRadius:3,stack:'s'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:8,usePointStyle:true,padding:16}},tooltip:{...TT}},scales:{x:{stacked:true,grid:{color:'rgba(199,125,255,0.05)'},ticks:{maxRotation:20}},y:{stacked:true,grid:{color:'rgba(199,125,255,0.05)'}}}}});
+
+// 4. Volume doughnut
+new Chart(document.getElementById('cVolume'),{type:'doughnut',data:{labels:SENT,datasets:[{data:SENT.map(s=>VOL[s]),backgroundColor:SCOLS.map(c=>c+'99'),borderColor:SCOLS,borderWidth:2,hoverOffset:10}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'right',labels:{boxWidth:8,usePointStyle:true,padding:14}},tooltip:{...TT,callbacks:{label:c=>' '+fmtM(c.raw)}}}}});
+
+// 5. Monthly trend
+new Chart(document.getElementById('cMonthly'),{type:'bar',data:{labels:MONTHLY.map(d=>d.m),datasets:[{label:'Monthly PnL',data:MONTHLY.map(d=>d.pnl),backgroundColor:MONTHLY.map(d=>d.pnl>=0?'rgba(199,125,255,0.5)':'rgba(247,37,133,0.45)'),borderColor:MONTHLY.map(d=>d.pnl>=0?LAVENDER:PINK),borderWidth:1.5,borderRadius:3,yAxisID:'y'},{label:'Fear & Greed Index',data:MONTHLY.map(d=>d.fgi),type:'line',borderColor:PINK_LT,backgroundColor:'rgba(255,110,180,0.07)',pointBackgroundColor:PINK_LT,pointRadius:4,tension:0.4,yAxisID:'y2',fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:8,usePointStyle:true,padding:16}},tooltip:{...TT,callbacks:{label:c=>c.datasetIndex===0?' PnL: '+fmtM(c.raw):' FGI: '+c.raw}}},scales:{x:{grid:{color:'rgba(199,125,255,0.05)'}},y:{grid:{color:'rgba(199,125,255,0.05)'},ticks:{callback:v=>fmtM(v)}},y2:{position:'right',grid:{display:false},min:0,max:100}}}});
+
+// 6. Top coins
+const CG=['#f72585','#c77dff','#9d4edd','#e040fb','#ff6eb4','#b5179e','#7209b7','#d966ff','#ff94c2','#a855f7'];
+new Chart(document.getElementById('cCoins'),{type:'bar',data:{labels:COINS.map(c=>c.name),datasets:[{data:COINS.map(c=>c.pnl),backgroundColor:CG.map(c=>c+'66'),borderColor:CG,borderWidth:1.5,borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TT,callbacks:{label:c=>' '+fmtM(c.raw)}}},scales:{x:{grid:{color:'rgba(199,125,255,0.05)'},ticks:{callback:v=>fmtM(v)}},y:{grid:{display:false}}}}});
+
+// 7. Win vs Loss
+new Chart(document.getElementById('cWinLoss'),{type:'bar',data:{labels:SENT,datasets:[{label:'Avg Win ($)',data:SENT.map(s=>PNL[s].avgWin),backgroundColor:'rgba(168,237,186,0.4)',borderColor:'#a8edba',borderWidth:1.5,borderRadius:3},{label:'Avg Loss ($)',data:SENT.map(s=>Math.abs(PNL[s].avgLoss)),backgroundColor:'rgba(247,37,133,0.35)',borderColor:PINK,borderWidth:1.5,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:8,usePointStyle:true,padding:16}},tooltip:{...TT,callbacks:{label:c=>' $'+c.raw.toFixed(2)}}},scales:{x:{grid:{color:'rgba(199,125,255,0.05)'},ticks:{maxRotation:20}},y:{grid:{color:'rgba(199,125,255,0.05)'},ticks:{callback:v=>'$'+v}}}}});
+
+// Table
+const tbody=document.getElementById('tBody');
+TRADERS.forEach((t,i)=>{
+  const wc=t.wr>=95?'#a8edba':t.wr>=85?LAVENDER:t.wr>=75?LILAC:MUTED;
+  tbody.innerHTML+=`<tr><td class="rank">${i+1}</td><td class="addr">${t.a}</td><td class="${t.pnl>=0?'pnl-pos':'pnl-neg'}">${fmtM(t.pnl)}</td><td style="color:${MUTED};font-family:'Fira Code',monospace">${t.t.toLocaleString()}</td><td class="wr-val" style="color:${wc}">${t.wr}%</td><td><span class="minibar"><span class="minibar-fill" style="width:${t.wr}%"></span></span></td></tr>`;
+});
+</script>
+</body>
+</html>
